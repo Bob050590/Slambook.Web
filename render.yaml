@@ -1,0 +1,28 @@
+# Open staging only. Review Render's current plans/expiry before provisioning.
+services:
+  - type: web
+    name: slambook-staging
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: slambook-staging-db
+          property: connectionString
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Staging
+      - key: DataProtection__PersistToDatabase
+        value: "true"
+databases:
+  - name: slambook-staging-db
+    plan: free
+    region: ohio
+    databaseName: slambook_staging
+    user: slambook_staging
+    postgresMajorVersion: "17"
+    ipAllowList: []

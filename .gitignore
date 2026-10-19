@@ -1,0 +1,13 @@
+web/node_modules/
+web/.next/
+web/*.tsbuildinfo
+.sites-runtime/
+.tools/
+artifacts/
+**/bin/
+**/obj/
+.env
+.env.*
+!.env.example
+api/Slambook.Api/appsettings.Development.json
+Microsoft/Windows/PowerShell/

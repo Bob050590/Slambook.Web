@@ -1,0 +1,17 @@
+**/node_modules
+**/.next
+**/bin
+**/obj
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+**/appsettings.Development.json
+.git
+.tools
+.agents
+.codex
+.aws
+Microsoft
+artifacts
+docs
+api/Slambook.Api.Tests
