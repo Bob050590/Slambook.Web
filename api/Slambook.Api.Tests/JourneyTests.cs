@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Slambook.Api.Tests;
 
-public sealed class App(bool persistentKeys = false, string environment = "Development") : WebApplicationFactory<Program>
+public sealed class App(bool persistentKeys = false, string environment = "Development", Dictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -18,6 +18,8 @@ public sealed class App(bool persistentKeys = false, string environment = "Devel
             ?? throw new InvalidOperationException("Set SLAMBOOK_TEST_CONNECTION to a dedicated PostgreSQL test database.");
         builder.UseEnvironment(environment).UseSetting("ConnectionStrings:Slambook", connection);
         builder.UseSetting("DataProtection:PersistToDatabase", persistentKeys.ToString());
+        builder.UseSetting("Maintenance:Enabled", "false");
+        if (settings is not null) foreach (var setting in settings) builder.UseSetting(setting.Key, setting.Value);
     }
     public async Task InitializeAsync()
     {
@@ -66,7 +68,7 @@ public class JourneyTests
     }
     private static async Task Register(HttpClient client, string email)
     {
-        var response = await Write(client, "auth/register", new { displayName = "Test creator", email, password = Password });
+        var response = await Write(client, "auth/register", new { displayName = "Test creator", email, password = Password, agree18 = true });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Contains(response.Headers.GetValues("Set-Cookie"), cookie => cookie.Contains("slambook.session=") && cookie.Contains("httponly", StringComparison.OrdinalIgnoreCase) && cookie.Contains("samesite=strict", StringComparison.OrdinalIgnoreCase));
     }
@@ -99,15 +101,15 @@ public class JourneyTests
         Assert.Equal("no-store", publicResult.Headers.CacheControl?.ToString());
         Assert.Equal(HttpStatusCode.Conflict, (await Write(owner, $"books/{id}", Draft(version: version), HttpMethod.Patch)).StatusCode);
         var questionIds = publicBook.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("id").GetGuid()).ToArray();
-        var payload = new { version, identityMode = "anonymous", displayName = "DO NOT STORE", answers = questionIds.Select(q => new { questionId = q, value = "A lovely memory" }).ToArray() };
+        var payload = new { version, agree18 = true, identityMode = "anonymous", displayName = "DO NOT STORE", answers = questionIds.Select(q => new { questionId = q, value = "A lovely memory" }).ToArray() };
         var path = $"public/books/{slug}/submissions"; var key = Guid.NewGuid().ToString();
-        Assert.Equal(HttpStatusCode.BadRequest, (await Write(guest, path, new { version, identityMode = "anonymous", answers = new[] { new { questionId = questionIds[0], value = "incomplete" } } }, key: Guid.NewGuid().ToString())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Write(guest, path, new { version, agree18 = true, identityMode = "anonymous", answers = new[] { new { questionId = questionIds[0], value = "incomplete" } } }, key: Guid.NewGuid().ToString())).StatusCode);
         var first = await Write(guest, path, payload, key: key); Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         var receipt = await Json(first);
         var retry = await Write(guest, path, payload, key: key); Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
         Assert.Equal(receipt.GetProperty("id").GetGuid(), (await Json(retry)).GetProperty("id").GetGuid());
-        Assert.Equal(HttpStatusCode.Conflict, (await Write(guest, path, new { version, identityMode = "named", displayName = "Jules", payload.answers }, key: key)).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await Write(guest, path, new { version, identityMode = "named", displayName = "Jules", payload.answers }, key: Guid.NewGuid().ToString())).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Write(guest, path, new { version, agree18 = true, identityMode = "named", displayName = "Jules", payload.answers }, key: key)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Write(guest, path, new { version, agree18 = true, identityMode = "named", displayName = "Jules", payload.answers }, key: Guid.NewGuid().ToString())).StatusCode);
         var inbox = await owner.GetFromJsonAsync<JsonElement>($"/api/v1/books/{id}/responses");
         Assert.Equal(2, inbox.GetProperty("items").GetArrayLength());
         Assert.Contains(inbox.GetProperty("items").EnumerateArray(), item => item.GetProperty("displayName").ValueKind == JsonValueKind.Null);
@@ -129,7 +131,7 @@ public class JourneyTests
         using (var app = new App(persistentKeys: true))
         {
             await app.InitializeAsync(); using var client = Client(app);
-            var response = await Write(client, "auth/register", new { displayName = "Staging tester", email = $"keys-{Guid.NewGuid():N}@example.test", password = Password });
+            var response = await Write(client, "auth/register", new { agree18 = true, displayName = "Staging tester", email = $"keys-{Guid.NewGuid():N}@example.test", password = Password });
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             sessionCookie = response.Headers.GetValues("Set-Cookie").Single(cookie => cookie.StartsWith("slambook.session=")).Split(';')[0];
         }
@@ -166,7 +168,7 @@ public class JourneyTests
         book = await Json(await Write(owner, $"books/{id}/publish", new { version = 1 }));
         var slug = book.GetProperty("slug").GetString(); var key = Guid.NewGuid().ToString();
         var answers = book.GetProperty("questions").EnumerateArray().Select(q => new { questionId = q.GetProperty("id").GetGuid(), value = "One answer per retry" }).ToArray();
-        var payload = new { version = 2, identityMode = "anonymous", answers };
+        var payload = new { version = 2, agree18 = true, identityMode = "anonymous", answers };
         await guest.GetAsync("/api/v1/auth/csrf");
         var results = await Task.WhenAll(Write(guest, $"public/books/{slug}/submissions", payload, key: key), Write(guest, $"public/books/{slug}/submissions", payload, key: key));
         Assert.All(results, response => Assert.True(response.StatusCode is HttpStatusCode.Created or HttpStatusCode.OK));
@@ -189,7 +191,7 @@ public class JourneyTests
             book = await Json(await Write(owner, $"books/{id}/publish", new { version = 1 })); slug = book.GetProperty("slug").GetString()!;
             using var guest = Client(app);
             var answers = book.GetProperty("questions").EnumerateArray().Select(q => new { questionId = q.GetProperty("id").GetGuid(), value = "Survives a restart" }).ToArray();
-            Assert.Equal(HttpStatusCode.Created, (await Write(guest, $"public/books/{slug}/submissions", new { version = 2, identityMode = "anonymous", answers }, key: Guid.NewGuid().ToString())).StatusCode);
+            Assert.Equal(HttpStatusCode.Created, (await Write(guest, $"public/books/{slug}/submissions", new { version = 2, agree18 = true, identityMode = "anonymous", answers }, key: Guid.NewGuid().ToString())).StatusCode);
         }
         using (var restarted = new App())
         {

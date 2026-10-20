@@ -19,9 +19,12 @@ function shutdown(code) {
   Promise.all([...children].map(child => new Promise(resolve => child.exitCode !== null || child.signalCode ? resolve() : child.once('exit', resolve)))).then(() => { clearTimeout(timer); process.exit(code); });
 }
 process.on('SIGTERM', () => shutdown(0)); process.on('SIGINT', () => shutdown(0));
-const migration = start('dotnet', ['/app/api/Slambook.Api.dll', '--MigrateOnly=true'], '/app/api');
-const migrated = await new Promise(resolve => migration.once('exit', code => { children.delete(migration); resolve(code === 0); }));
-if (!migrated) { console.error('Database migration failed; staging was not started.'); process.exit(1); }
+// Production migrations must be reviewed and executed in a separate release step.
+if (process.env.ASPNETCORE_ENVIRONMENT !== 'Production') {
+  const migration = start('dotnet', ['/app/api/Slambook.Api.dll', '--MigrateOnly=true'], '/app/api');
+  const migrated = await new Promise(resolve => migration.once('exit', code => { children.delete(migration); resolve(code === 0); }));
+  if (!migrated) { console.error('Database migration failed; staging was not started.'); process.exit(1); }
+}
 const api = start('dotnet', ['/app/api/Slambook.Api.dll'], '/app/api'); api.on('exit', () => shutdown(1));
 let ready = false;
 for (let i = 0; i < 60; i++) {

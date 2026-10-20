@@ -5,15 +5,45 @@ using Microsoft.EntityFrameworkCore;
 using Slambook.Api.Modules.Books;
 using Slambook.Api.Modules.Identity;
 using Slambook.Api.Modules.Responses;
+using Slambook.Api.Modules.Safety;
 namespace Slambook.Api.Data;
 public sealed class SlambookDbContext(DbContextOptions<SlambookDbContext> options) : IdentityDbContext<Creator, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
     public DbSet<Book> Books => Set<Book>();
     public DbSet<Submission> Submissions => Set<Submission>();
+    public DbSet<AbuseReport> AbuseReports => Set<AbuseReport>();
+    public DbSet<BlockedVisitor> BlockedVisitors => Set<BlockedVisitor>();
+    public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         base.OnModelCreating(model);
+        model.Entity<EmailMessage>(m =>
+        {
+            m.Property(x => x.Payload).HasMaxLength(16000);
+            m.HasIndex(x => x.NextAttemptAt);
+            m.HasIndex(x => new { x.CreatorId, x.CreatedAt });
+            m.HasOne<Creator>().WithMany().HasForeignKey(x => x.CreatorId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<AbuseReport>(r =>
+        {
+            r.Property(x => x.ReporterHash).HasMaxLength(64);
+            r.Property(x => x.Reason).HasMaxLength(32);
+            r.Property(x => x.Details).HasMaxLength(1000);
+            r.Property(x => x.Evidence).HasMaxLength(100000);
+            r.Property(x => x.Status).HasMaxLength(16).IsConcurrencyToken();
+            r.Property(x => x.Action).HasMaxLength(32);
+            r.Property(x => x.ReviewNote).HasMaxLength(1000);
+            r.HasIndex(x => new { x.Status, x.CreatedAt });
+            r.HasIndex(x => new { x.ReporterHash, x.CreatedAt });
+            r.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<BlockedVisitor>(b =>
+        {
+            b.HasKey(x => new { x.BookId, x.VisitorHash });
+            b.Property(x => x.VisitorHash).HasMaxLength(64);
+            b.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+        });
         model.Entity<Creator>().Property(c => c.DisplayName).HasMaxLength(60);
         model.Entity<Book>(b =>
         {
@@ -38,6 +68,8 @@ public sealed class SlambookDbContext(DbContextOptions<SlambookDbContext> option
         {
             s.Property(x => x.DisplayName).HasMaxLength(60);
             s.Property(x => x.RequestHash).HasMaxLength(64);
+            s.Property(x => x.VisitorHash).HasMaxLength(64);
+            s.HasIndex(x => new { x.BookId, x.VisitorHash, x.CreatedAt });
             s.HasIndex(x => new { x.BookId, x.IdempotencyKey }).IsUnique();
             s.HasIndex(x => new { x.BookId, x.CreatedAt });
             s.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);

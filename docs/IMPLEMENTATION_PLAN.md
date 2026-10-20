@@ -136,6 +136,8 @@ Phases are ordered by dependency, with acceptance gates rather than speculative 
 
 ### Phase 4 — Public beta safety and operations
 
+**Implementation — October 20, 2026:** public-book and owner-only answer reporting, moderator allowlist/queue/actions, browser blocking, persistent quotas, fairer visitor/account rate limits with aggregate ceilings, account/book deletion, 18+ confirmation, policy/support pages, transactional email confirmation/recovery, two-hour tokens, session revocation, security headers, private queue status and production startup/key/migration safeguards are implemented. Staging registration is working after the HTTPS forwarding fix. See [PUBLIC_BETA.md](PUBLIC_BETA.md) for exact behavior, limits, verification and operator setup. No email provider/domain is configured yet; staging preserves its existing sign-in behavior. Production hosting, verified sending domain, moderator assignment, backups/restore/rollback drills, monitoring, policy review and real-device beta checks are still required. This phase is **not launch-complete**.
+
 - Enforce server/edge body limits, rate limits and quotas for creation and guest submission; add report handling, creator closure/deletion and an operational moderation workflow.
 - Publish accurate anonymity/privacy explanations and retention rules; implement account/book deletion and log redaction. Review intended audience and policy requirements before launch.
 - Configure HTTPS, secrets, explicit origins, health/readiness checks including database readiness, structured redacted logs, metrics and alerting.

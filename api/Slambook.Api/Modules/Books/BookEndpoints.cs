@@ -13,10 +13,26 @@ public static class BookEndpoints
         books.MapPost("/", async (BookRequest request, ClaimsPrincipal user, SlambookDbContext db, CancellationToken ct) =>
         {
             if (!Valid(request)) return Invalid();
+            var ownerId = Owner(user);
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({ownerId.ToString()}))", ct);
+            if (await db.Books.CountAsync(b => b.OwnerId == ownerId, ct) >= 100)
+                return Results.Problem(statusCode: 429, title: "Your account has reached the 100-book limit. Delete an old book before creating another.");
             var book = new Book { OwnerId = Owner(user), CreatorDisplayName = request.CreatorDisplayName!.Trim(), Title = request.Title!.Trim(), Theme = request.Theme!, Questions = Questions(request) };
             db.Books.Add(book);
             await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             return Results.Created($"/api/v1/books/{book.Id}", Dto(book));
+        }).RequireRateLimiting("creation");
+        books.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, SlambookDbContext db, CancellationToken ct) =>
+        {
+            var owner = Owner(user);
+            if (!await db.Books.AnyAsync(b => b.Id == id && b.OwnerId == owner, ct)) return Results.NotFound();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({id.ToString()}))", ct);
+            await db.Set<Slambook.Api.Modules.Responses.Answer>().Where(a => db.Submissions.Any(s => s.Id == a.SubmissionId && s.BookId == id)).ExecuteDeleteAsync(ct);
+            await db.Books.Where(b => b.Id == id && b.OwnerId == owner).ExecuteDeleteAsync(ct);
+            await transaction.CommitAsync(ct); return Results.NoContent();
         });
         books.MapGet("/", async (ClaimsPrincipal user, SlambookDbContext db, CancellationToken ct, int page = 1) =>
         {
@@ -53,6 +69,9 @@ public static class BookEndpoints
         });
         books.MapPost("/{id:guid}/publish", async (Guid id, VersionRequest request, ClaimsPrincipal user, SlambookDbContext db, CancellationToken ct) =>
         {
+            var owner = Owner(user);
+            if (!await db.Users.AnyAsync(u => u.Id == owner && u.AdultConfirmedAt != null, ct))
+                return Results.Problem(statusCode: 403, title: "Confirm you are 18 or older in Account settings before publishing.");
             var book = await Owned(db, id, user).SingleOrDefaultAsync(ct);
             if (book is null) return Results.NotFound();
             if (book.Status != "draft" || book.Version != request.Version) return Conflict();
@@ -68,11 +87,13 @@ public static class BookEndpoints
         });
         books.MapPost("/{id:guid}/close", async (Guid id, VersionRequest request, ClaimsPrincipal user, SlambookDbContext db, CancellationToken ct) =>
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({id.ToString()}))", ct);
             var book = await Owned(db, id, user).SingleOrDefaultAsync(ct);
             if (book is null) return Results.NotFound();
             if (book.Status != "published" || book.Version != request.Version) return Conflict();
             book.Status = "closed"; book.Version++;
-            try { await db.SaveChangesAsync(ct); return Results.Ok(Dto(book)); }
+            try { await db.SaveChangesAsync(ct); await transaction.CommitAsync(ct); return Results.Ok(Dto(book)); }
             catch (DbUpdateConcurrencyException) { return Conflict(); }
         });
         app.MapGet("/api/v1/public/books/{slug}", async (string slug, SlambookDbContext db, CancellationToken ct) =>

@@ -1,6 +1,6 @@
 # Open staging deployment
 
-User choice: an open test URL. Target: one Render Docker web service and a separate managed PostgreSQL 17 database. No local accounts, answers, credentials or data are copied to hosting. Source is hosted at `https://github.com/Bob050590/Slambook.Web`; the reported staging URL is `https://slambook-staging.onrender.com`. Hosted account creation requires the HTTPS forwarding fix below to be deployed and rechecked.
+User choice: an open test URL. Target: one Render Docker web service and a separate managed PostgreSQL 17 database. No local accounts, answers, credentials or data are copied to hosting. Source is hosted at `https://github.com/Bob050590/Slambook.Web`; staging is `https://slambook-staging.onrender.com`. The user confirmed hosted registration works after the HTTPS forwarding fix. New public-beta safety work requires its own deployment and hosted verification; see [PUBLIC_BETA.md](PUBLIC_BETA.md).
 
 ## Files to push
 
@@ -33,7 +33,7 @@ The single-container startup migration is intended for one-instance staging. For
 
 Render's documented free web services sleep after inactivity; free PostgreSQL expires after 30 days and has no managed backups. Only one free PostgreSQL database is permitted per workspace. Usage beyond included quotas can incur charges when a payment method is attached, so check spending controls. This setup is temporary staging, not durable production hosting. See [Render's current free-plan terms](https://render.com/docs/free).
 
-The open test currently has no email confirmation/recovery, reporting/moderation workflow or comprehensive production abuse controls. Existing registration/submission limits aggregate at the server's proxy address. Use test content while completing Phase 4; do not describe this as a public production launch.
+Public-beta safety code adds reporting/moderation, browser blocking, quotas and configurable email confirmation/recovery. Deploy it and configure moderator IDs before treating reporting as operational. Account email remains unavailable until a verified sending domain and provider key are configured; staging keeps current sign-in behavior. Use test content while completing Phase 4; do not describe this as a public production launch. [PUBLIC_BETA.md](PUBLIC_BETA.md) lists limits, setup and remaining release gates.
 
 ## Verification checklist
 

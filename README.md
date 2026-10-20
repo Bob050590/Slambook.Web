@@ -46,7 +46,9 @@ http://localhost:3000/prototype remains a separate eight-screen design demo with
 - [Production design, sharing and previews](docs/PHASE_3.md)
 - [UX design system and journeys](docs/UX_DESIGN.md)
 - [Foundation decisions and checkout-local SDK setup](docs/FOUNDATION.md)
+- [Public beta safety, email and production setup](docs/PUBLIC_BETA.md)
+- [Render staging deployment](docs/STAGING.md)
 
 ## Release status
 
-Local development implementation, not ready for public launch. Email confirmation/recovery and an email provider are not implemented. Names and emails are unverified. Production abuse controls, reporting/moderation, account/book deletion, privacy/retention policy, backups and deployment/key management remain pending. Basic session/CSRF protection, lockout and rate limits are implemented; no public deployment or email sending has occurred.
+The application is deployed to Render staging. Reporting/moderation, browser blocking, quotas, account/book deletion, 18+ confirmations, policy pages and configurable email verification/recovery are implemented. Configure `Safety__ModeratorIds` to operate the moderation queue. Email delivery is not configured yet, so staging retains existing sign-in behavior. Production startup requires verified-email sign-in, email credentials, moderator IDs and certificate-protected persistent keys. Production hosting, real email delivery, monitoring, policy review and backup/restore/rollback drills remain release gates; see [PUBLIC_BETA.md](docs/PUBLIC_BETA.md). This is not yet a broad public launch.

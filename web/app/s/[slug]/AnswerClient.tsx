@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api, ApiError, type PublicBook } from '../../../lib/api';
 import { AppChrome, PageHeading } from '../../../components/AppChrome';
 import ShareBook from '../../../components/ShareBook';
+import ReportForm from '../../../components/ReportForm';
 
 export default function AnswerClient() {
   const { slug } = useParams<{ slug: string }>();
@@ -13,6 +14,7 @@ export default function AnswerClient() {
   const [name, setName] = useState(''); const [anonymous, setAnonymous] = useState(true);
   const [error, setError] = useState(''); const [loadError, setLoadError] = useState('');
   const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
+  const [adult, setAdult] = useState(false);
   const [reload, setReload] = useState(0); const retryKey = useRef('');
   useEffect(() => {
     const controller = new AbortController(); setBook(null); setLoadError(''); setDone(false); setAnswers({}); retryKey.current = '';
@@ -27,7 +29,7 @@ export default function AnswerClient() {
     setBusy(true); setError(''); retryKey.current ||= crypto.randomUUID();
     try {
       await api(`public/books/${encodeURIComponent(slug)}/submissions`, { method: 'POST', headers: { 'Idempotency-Key': retryKey.current }, data: {
-        version: book.version, identityMode: anonymous ? 'anonymous' : 'named', displayName: anonymous ? null : name,
+        version: book.version, agree18: adult, identityMode: anonymous ? 'anonymous' : 'named', displayName: anonymous ? null : name,
         answers: book.questions.map(q => ({ questionId: q.id, value: answers[q.id] ?? '' })),
       } }); setDone(true);
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not submit. Please try again.'); } finally { setBusy(false); }
@@ -37,9 +39,10 @@ export default function AnswerClient() {
     <div className={`answer-banner theme-${book.theme}`}><PageHeading eyebrow={`${book.creatorDisplayName}'s friendship files`} title={book.title}>A little honest. A little iconic. Your answers make the story.</PageHeading></div>
     <div className="answer-layout"><div><form className="card" onSubmit={e => { e.preventDefault(); submit(); }}><fieldset disabled={busy}><legend>How would you like to answer?</legend><div className="actions identity-options"><label><input type="radio" name="identity" checked={anonymous} onChange={() => { setAnonymous(true); edited(); }} /> Anonymous</label><label><input type="radio" name="identity" checked={!anonymous} onChange={() => { setAnonymous(false); edited(); }} /> With my name</label></div>
       {!anonymous && <><label htmlFor="respondent">Your display name</label><input id="respondent" className="field" maxLength={60} required value={name} onChange={e => { setName(e.target.value); edited(); }} /></>}
-      <p className="small">{anonymous ? 'No name is stored with your answers. The words you write may still identify you.' : 'Your name is self-reported and is not verified.'} The creator can read your answers privately.</p>
+      <p className="small">{anonymous ? 'No name is stored with your answers. The words you write may still identify you.' : 'Your name is self-reported and is not verified.'} The creator can read your answers privately. A safety cookie helps limit spam and block browsers; it does not reveal your name to the creator. Reported content may be reviewed by moderators.</p>
+      <label className="check-row"><input type="checkbox" required checked={adult} onChange={e => setAdult(e.target.checked)} /> I am at least 18 and agree to the <Link href="/terms">terms</Link> and <Link href="/community">community rules</Link>.</label><p className="small"><Link href="/privacy">Read the privacy notice</Link> before submitting.</p>
       {book.questions.map((q, i) => <div key={q.id}><label htmlFor={`answer-${q.id}`}>{i + 1}. {q.text}</label><textarea id={`answer-${q.id}`} className="field" rows={3} maxLength={1000} required value={answers[q.id] ?? ''} onChange={e => { setAnswers(a => ({ ...a, [q.id]: e.target.value })); edited(); }} aria-describedby={`count-${q.id}`} /><small className="answer-count" id={`count-${q.id}`}>{(answers[q.id] ?? '').length}/1000 · Required</small></div>)}
-      {error && <p role="alert">{error}</p>}<button className="btn" disabled={busy || (!anonymous && !name.trim()) || book.questions.some(q => !answers[q.id]?.trim())}>{busy ? 'Sending…' : 'Send answers 💌'}</button>
-    </fieldset></form><ShareBook slug={book.slug} title={book.title} /></div><aside className="answer-aside"><span aria-hidden="true">✳</span><h2>Be real.<br />Be kind.<br />Be you.</h2><p>No account needed to answer. Your words make someone’s day.</p></aside></div>
+      {error && <p role="alert">{error}</p>}<button className="btn" disabled={busy || !adult || (!anonymous && !name.trim()) || book.questions.some(q => !answers[q.id]?.trim())}>{busy ? 'Sending…' : 'Send answers 💌'}</button>
+    </fieldset></form><ShareBook slug={book.slug} title={book.title} /><ReportForm endpoint={`public/books/${book.slug}/reports`} /></div><aside className="answer-aside"><span aria-hidden="true">✳</span><h2>Be real.<br />Be kind.<br />Be you.</h2><p>No account needed to answer. Your words make someone’s day.</p></aside></div>
   </> : <div className="loading-state" role="status">Loading your friendship files…<div className="loading-bar" /><div className="loading-bar" /></div>}</AppChrome>;
 }

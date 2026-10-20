@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AppChrome, PageHeading } from '../../components/AppChrome';
 import ShareBook from '../../components/ShareBook';
 import ResultCardDialog from '../../components/ResultCardDialog';
+import ReportForm from '../../components/ReportForm';
 import BookFields, { validDraft, type BookDraft } from '../../components/BookFields';
 import { api, ApiError, type Book, type Page, type Reply } from '../../lib/api';
 
@@ -52,7 +53,7 @@ export default function BooksPage() {
     catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setBusy(false); }
   }
   return <AppChrome wide><nav className="actions"><Link href="/">SlamBook</Link><Link href="/create">+ New book</Link><button className="text-button" disabled={busy} onClick={async () => { setBusy(true); try { await api('auth/logout', { method: 'POST' }); router.replace('/login'); } catch (e) { setError(e instanceof Error ? e.message : 'Could not sign out.'); } finally { setBusy(false); } }}>Sign out</button></nav>
-    <PageHeading eyebrow="Your private creator space" title="Your friendship files.">Your people. Their stories. Only your signed-in account can see the replies.</PageHeading><div role="status">{notice}</div>{error && <div role="alert"><p>{error}</p><button className="btn secondary" onClick={() => load(books?.page)}>Reload books</button></div>}
+    <PageHeading eyebrow="Your private creator space" title="Your friendship files.">Your people. Their stories. Replies are private to your account. Content you report is shared with moderators.</PageHeading><div role="status">{notice}</div>{error && <div role="alert"><p>{error}</p><button className="btn secondary" onClick={() => load(books?.page)}>Reload books</button></div>}
     {!books ? !error && <p role="status">Loading your books…</p> : !books.items.length ? <div className="card"><h2>Your first story starts here.</h2><Link className="btn" href="/create">Create my SlamBook →</Link></div> : <>
       <div className="book-grid"><section aria-label="Your books" className="card"><h2>My books</h2><div className="stack">{books.items.map(book => <button key={book.id} className={`book-choice theme-${book.theme}`} aria-pressed={selected?.id === book.id} onClick={() => { setSelected(book); setNotice(''); }}><strong>{book.title}</strong><span>{book.status} · {book.questions.length} questions</span></button>)}</div><div className="actions"><button className="btn secondary" disabled={books.page <= 1} onClick={() => load(books.page - 1)}>Previous books</button><button className="btn secondary" disabled={!books.hasMore} onClick={() => load(books.page + 1)}>Next books</button></div></section>
       {selected && <section className="card" aria-label="Selected book"><h2>{selected.title}</h2><p>Status: {selected.status}</p>
@@ -62,8 +63,9 @@ export default function BooksPage() {
               if (!confirm('Delete this response permanently?')) return; setBusy(true); setReplyError('');
               try { await api(`books/${selected.id}/responses/${reply.id}`, { method: 'DELETE' }); setSelected({ ...selected }); }
               catch (e) { setReplyError(e instanceof Error ? e.message : 'Could not delete.'); } finally { setBusy(false); }
-            }}>Delete response</button><ResultCardDialog book={selected} reply={reply} /></article>)}<div className="actions"><button className="btn secondary" disabled={replyPage <= 1} onClick={() => setReplyPage(p => p - 1)}>Previous replies</button><button className="btn secondary" disabled={!replies.hasMore} onClick={() => setReplyPage(p => p + 1)}>Next replies</button></div></>}
+            }}>Delete response</button><ResultCardDialog book={selected} reply={reply} /><ReportForm endpoint={`books/${selected.id}/responses/${reply.id}/report`} response /></article>)}<div className="actions"><button className="btn secondary" disabled={replyPage <= 1} onClick={() => setReplyPage(p => p - 1)}>Previous replies</button><button className="btn secondary" disabled={!replies.hasMore} onClick={() => setReplyPage(p => p + 1)}>Next replies</button></div></>}
         </>}
+        <button className="text-button" disabled={busy} onClick={async () => { if (!confirm('Permanently delete this book and all its replies?')) return; setBusy(true); setError(''); try { await api(`books/${selected.id}`, { method: 'DELETE' }); setSelected(null); history.replaceState(null, '', '/books'); await load(); } catch (e) { setError(e instanceof Error ? e.message : 'Could not delete book.'); } finally { setBusy(false); } }}>Permanently delete book</button>
       </section>}</div>
     </>}
   </AppChrome>;

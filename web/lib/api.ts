@@ -1,4 +1,4 @@
-export type Creator = { displayName: string; email: string };
+export type Creator = { id: string; displayName: string; email: string; emailConfirmed: boolean; adultConfirmed: boolean; isModerator: boolean };
 export type Question = { id: string; text: string; order: number; required: boolean };
 export type Book = { id: string; creatorDisplayName: string; title: string; theme: 'pink' | 'lavender' | 'lime'; status: 'draft' | 'published' | 'closed'; slug: string | null; version: number; questions: Question[] };
 export type PublicBook = Pick<Book, 'creatorDisplayName' | 'title' | 'version' | 'questions' | 'theme'> & { slug: string };
@@ -13,7 +13,9 @@ async function read<T>(response: Response): Promise<T> {
     const problem = await response.json().catch(() => ({}));
     throw new ApiError(response.status, problem.title ?? (response.status === 401 ? 'Please sign in to continue.' : 'Could not complete the request. Try again.'));
   }
-  return response.status === 204 ? undefined as T : response.json();
+  // Some successful operations (204 deletion, 202 report acknowledgement) have no JSON body.
+  const body = await response.text();
+  return body ? JSON.parse(body) as T : undefined as T;
 }
 export async function api<T>(path: string, options: { method?: string; data?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
   const method = options.method ?? 'GET';

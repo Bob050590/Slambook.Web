@@ -7,6 +7,7 @@ public sealed class Submission
     public string? DisplayName { get; set; }
     public Guid IdempotencyKey { get; set; }
     public string RequestHash { get; set; } = "";
+    public string? VisitorHash { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public List<Answer> Answers { get; set; } = [];
 }
