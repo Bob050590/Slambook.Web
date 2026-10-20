@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Slambook.Api.Data;
 using Slambook.Api.Modules.Books;
@@ -63,6 +64,12 @@ if (builder.Configuration.GetValue<bool>("MigrateOnly"))
     return;
 }
 app.UseExceptionHandler();
+// Next.js is the loopback proxy. Retain the default loopback-only trust list.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedProto,
+    ForwardLimit = 1,
+});
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();

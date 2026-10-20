@@ -10,13 +10,13 @@ using Xunit;
 
 namespace Slambook.Api.Tests;
 
-public sealed class App(bool persistentKeys = false) : WebApplicationFactory<Program>
+public sealed class App(bool persistentKeys = false, string environment = "Development") : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         var connection = Environment.GetEnvironmentVariable("SLAMBOOK_TEST_CONNECTION")
             ?? throw new InvalidOperationException("Set SLAMBOOK_TEST_CONNECTION to a dedicated PostgreSQL test database.");
-        builder.UseEnvironment("Development").UseSetting("ConnectionStrings:Slambook", connection);
+        builder.UseEnvironment(environment).UseSetting("ConnectionStrings:Slambook", connection);
         builder.UseSetting("DataProtection:PersistToDatabase", persistentKeys.ToString());
     }
     public async Task InitializeAsync()
@@ -28,6 +28,31 @@ public sealed class App(bool persistentKeys = false) : WebApplicationFactory<Pro
 
 public class JourneyTests
 {
+    [Fact]
+    public async Task Staging_csrf_accepts_https_from_loopback_proxy_only()
+    {
+        using var app = new App(environment: "Staging"); await app.InitializeAsync();
+        var accepted = await app.Server.SendAsync(context =>
+        {
+            context.Connection.RemoteIpAddress = IPAddress.Loopback;
+            context.Request.Method = "GET";
+            context.Request.Path = "/api/v1/auth/csrf";
+            context.Request.Scheme = "http";
+            context.Request.Headers["X-Forwarded-Proto"] = "https";
+        });
+        Assert.Equal(200, accepted.Response.StatusCode);
+        Assert.Contains("secure", accepted.Response.Headers.SetCookie.ToString(), StringComparison.OrdinalIgnoreCase);
+        var rejected = await app.Server.SendAsync(context =>
+        {
+            context.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.1");
+            context.Request.Method = "GET";
+            context.Request.Path = "/api/v1/auth/csrf";
+            context.Request.Scheme = "http";
+            context.Request.Headers["X-Forwarded-Proto"] = "https";
+        });
+        Assert.Equal(500, rejected.Response.StatusCode);
+    }
+
     private const string Password = "LocalTestPassword42";
     private static HttpClient Client(App app) => app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
     private static async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();

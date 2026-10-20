@@ -1,6 +1,6 @@
 # Open staging deployment
 
-User choice: an open test URL. Target: one Render Docker web service and a separate managed PostgreSQL 17 database. No local accounts, answers, credentials or data are copied to hosting. Local preparation is not a completed hosted deployment; the repository URL and Render account connection are still needed.
+User choice: an open test URL. Target: one Render Docker web service and a separate managed PostgreSQL 17 database. No local accounts, answers, credentials or data are copied to hosting. Source is hosted at `https://github.com/Bob050590/Slambook.Web`; the reported staging URL is `https://slambook-staging.onrender.com`. Hosted account creation requires the HTTPS forwarding fix below to be deployed and rechecked.
 
 ## Files to push
 
@@ -36,6 +36,12 @@ Render's documented free web services sleep after inactivity; free PostgreSQL ex
 The open test currently has no email confirmation/recovery, reporting/moderation workflow or comprehensive production abuse controls. Existing registration/submission limits aggregate at the server's proxy address. Use test content while completing Phase 4; do not describe this as a public production launch.
 
 ## Verification checklist
+
+### Hosted registration fix (2026-10-20)
+
+The hosted `/api/v1/auth/csrf` endpoint returned HTTP 500. The internal HTTP hop from Next.js to ASP.NET did not preserve the public HTTPS scheme, conflicting with the required Secure antiforgery cookie. Next.js now generates `X-Forwarded-Proto` from the configured public origin, and ASP.NET processes that header only from its default trusted loopback proxy before authentication. Incoming browser forwarding headers are not copied. Secure cookies and CSRF validation remain enabled. After deploying this fix, verify CSRF returns 200 with a Secure cookie and repeat account creation on the hosted URL.
+
+Local verification: all eight backend tests passed, including trusted/untrusted proxy coverage; frontend production build and typecheck passed; the Docker image built successfully. A browser test against the isolated HTTPS staging container registered an account, accessed the authenticated profile, checked Secure/HttpOnly/Strict session and CSRF cookies, and verified foreign-origin and missing-CSRF requests were rejected. These checks do not establish that Render has deployed the fix. Automatic deployments are disabled; use the web service's Manual Deploy action for the latest commit.
 
 - HTTPS health, landing, account pages and static assets resolve.
 - Register, publish, open the real link in a separate/incognito browser, submit anonymously/named, and inspect replies as the owner.

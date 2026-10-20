@@ -12,6 +12,8 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
   if (req.method !== 'GET' && req.headers.get('origin') && req.headers.get('origin') !== allowedOrigin)
     return NextResponse.json({ title: 'Request origin is not allowed.' }, { status: 403 });
   const headers = new Headers();
+  // Generate this from our configured public origin, not an incoming forwarding header.
+  headers.set('X-Forwarded-Proto', new URL(allowedOrigin).protocol.slice(0, -1));
   for (const name of ['cookie', 'content-type', 'x-csrf-token', 'idempotency-key']) {
     const value = req.headers.get(name); if (value) headers.set(name, value);
   }
