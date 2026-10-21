@@ -17,5 +17,5 @@ export function Heading({ eyebrow, title, children }: { eyebrow: string; title: 
 }
 
 export function ResultCard({ question, answer, creator }: { question: string; answer: string; creator: string }) {
-  return <article className="ux-result"><div className="ux-result-brand">slambook ✳</div><p>{creator}&apos;s friendship lore</p><h2>{question}</h2><blockquote>“{answer}”</blockquote><span className="ux-pill">Good friends. Great stories.</span></article>;
+  return <article className="ux-result"><div className="ux-result-brand">Slamy ✳</div><p>{creator}&apos;s friendship lore</p><h2>{question}</h2><blockquote>“{answer}”</blockquote><span className="ux-pill">Good friends. Great stories.</span></article>;
 }

@@ -1,4 +1,6 @@
-# SlamBook UX/UI design
+# Slamy UX/UI design
+
+Brand naming: **Slamy** is the application; **SlamBook** is the personalized book a user creates. Apply Slamy to logos, page titles, social previews, exported cards and account communications. Keep SlamBook for book-specific actions and descriptions.
 
 Phase 0.5 · October 18, 2026 · Local interactive design prototype
 

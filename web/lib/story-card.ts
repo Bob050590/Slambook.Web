@@ -4,7 +4,7 @@ export async function storyPng({ creator, question, answer, theme }: { creator: 
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Image downloads are unavailable in this browser.');
   ctx.fillStyle = themes.find(t => t.id === theme)?.color ?? '#FF4FA0'; ctx.fillRect(0, 0, 1080, 1920);
-  ctx.fillStyle = '#24152F'; ctx.font = 'bold 60px Arial'; ctx.fillText('slambook ✳', 90, 160);
+  ctx.fillStyle = '#24152F'; ctx.font = 'bold 60px Arial'; ctx.fillText('Slamy ✳', 90, 160);
   function lines(text: string, font: string) {
     ctx!.font = font; const rows: string[] = [];
     for (const paragraph of text.split('\n')) {

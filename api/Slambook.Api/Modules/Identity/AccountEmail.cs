@@ -29,7 +29,7 @@ public sealed class AccountEmail(IConfiguration configuration, IDataProtectionPr
         if (!Enabled) throw new InvalidOperationException("Account email is not configured.");
         // Fragments are not sent to web servers or included in HTTP access logs.
         var link = new Uri(new Uri(configuration["SLAMBOOK_PUBLIC_URL"]!), $"/account/{action}#userId={user.Id}&token={Uri.EscapeDataString(token)}").AbsoluteUri;
-        var mail = new AccountMail(user.Email!, action == "verify" ? "Verify your SlamBook email" : "Reset your SlamBook password",
+        var mail = new AccountMail(user.Email!, action == "verify" ? "Verify your Slamy email" : "Reset your Slamy password",
             $"{(action == "verify" ? "Confirm your email" : "Choose a new password")}: {link}\n\nThis link expires in two hours. If you did not request this, ignore this email. Never share the link.");
         return new EmailMessage { CreatorId = user.Id, Payload = protection.CreateProtector("Slambook.AccountMail.v1").Protect(JsonSerializer.Serialize(mail)) };
     }

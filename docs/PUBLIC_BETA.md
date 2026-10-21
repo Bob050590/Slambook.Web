@@ -1,5 +1,7 @@
 # Public beta readiness
 
+Public brand: **Slamy**. The personalized book is a **SlamBook**. Website branding, metadata, story cards, share messages and account emails use Slamy; internal project names, cookies, API routes and deployment resource names retain their existing identifiers.
+
 This records implementation and operator actions separately. The user selected an **18+** audience and `bobby050590@gmail.com` for support on October 20, 2026. Age confirmation is self-attestation, not age verification. The existing Render service remains staging; do not convert it into production merely by changing its environment name.
 
 ## Implemented
@@ -34,7 +36,7 @@ The supplied Gmail address is a **support address**, not a verified sending doma
    | Setting | Value |
    | --- | --- |
    | `Email__ApiKey` | A sending API key restricted to the sending domain |
-   | `Email__From` | `SlamBook <hello@your-verified-domain>` |
+   | `Email__From` | `Slamy <hello@your-verified-domain>` |
    | `SLAMBOOK_PUBLIC_URL` | The exact HTTPS site origin; the container supplies the Render origin by default |
    | `Identity__RequireConfirmedEmail` | `true` after delivery is tested; always required in Production |
 

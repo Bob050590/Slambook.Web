@@ -87,7 +87,7 @@ export default function Prototype() {
     const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
     const ctx = canvas.getContext('2d'); if (!ctx) { setNotice('Image export is unavailable in this browser.'); return; }
     ctx.fillStyle = '#A78BFA'; ctx.fillRect(0, 0, 1080, 1920);
-    ctx.fillStyle = '#24152F'; ctx.font = 'bold 58px Arial'; ctx.fillText('slambook ✳', 90, 160);
+    ctx.fillStyle = '#24152F'; ctx.font = 'bold 58px Arial'; ctx.fillText('Slamy ✳', 90, 160);
     function lines(text: string, font: string) {
       ctx!.font = font;
       const result: string[] = []; let line = '';
@@ -118,7 +118,7 @@ export default function Prototype() {
       y += 50;
     }
     ctx.font = '30px Arial'; ctx.fillText('Good friends. Great stories.', 90, 1790);
-    const link = document.createElement('a'); link.download = 'slambook-story.png'; link.href = canvas.toDataURL('image/png'); link.click();
+    const link = document.createElement('a'); link.download = 'slamy-story.png'; link.href = canvas.toDataURL('image/png'); link.click();
     setNotice('Story card downloaded. Add it to your story in your social app.');
   }
 
@@ -130,7 +130,7 @@ export default function Prototype() {
     <a className="ux-skip" href="#ux-content">Skip to content</a>
     <div className="ux-demo-banner">INTERACTIVE DESIGN PROTOTYPE <span>Mock data · resets on refresh · no sign-in</span></div>
     <div className="ux-shell">
-      <header className="ux-topbar"><button className="ux-logo" onClick={() => go('landing')} aria-label="SlamBook home">slam<span>book</span><sup>✳</sup></button><Button tone="quiet" onClick={() => go('dashboard')}>My demo book ↗</Button></header>
+      <header className="ux-topbar"><button className="ux-logo" onClick={() => go('landing')} aria-label="Slamy home">Slam<span>y</span><sup>✳</sup></button><Button tone="quiet" onClick={() => go('dashboard')}>My demo book ↗</Button></header>
       <nav className="ux-screen-nav" aria-label="Prototype screens">{screens.map(s => <button key={s.id} aria-current={screen === s.id ? 'page' : undefined} onClick={() => go(s.id)}>{s.label}</button>)}</nav>
       <main id="ux-content" className={`ux-content ux-screen-${screen}`}>
         {screen === 'landing' ? <>
@@ -149,7 +149,7 @@ export default function Prototype() {
         </>}
         <div className="ux-notice" role="status" aria-live="polite">{notice}</div>
       </main>
-      <footer className="ux-footer"><span>slambook ✳ made for your people.</span><Link href="/">Original prototype</Link><button onClick={() => { setResponses(sampleResponses); setQuestions(templates[0].questions.map((text, i) => ({ id: `reset-${i}`, text }))); setCreator('Alex'); setTitle('The Alex lore'); setTemplateId('besties'); setAnswers({}); setRespondent(''); setAnonymous(true); setSelectedResponse('sample-1'); setCardIndex(0); go('landing'); }}>Reset demo</button></footer>
+      <footer className="ux-footer"><span>Slamy ✳ made for your people.</span><Link href="/">Original prototype</Link><button onClick={() => { setResponses(sampleResponses); setQuestions(templates[0].questions.map((text, i) => ({ id: `reset-${i}`, text }))); setCreator('Alex'); setTitle('The Alex lore'); setTemplateId('besties'); setAnswers({}); setRespondent(''); setAnonymous(true); setSelectedResponse('sample-1'); setCardIndex(0); go('landing'); }}>Reset demo</button></footer>
     </div>
   </div>;
 }

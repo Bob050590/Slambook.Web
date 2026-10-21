@@ -39,7 +39,7 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
     for (const cookie of upstream.headers.getSetCookie()) responseHeaders.append('Set-Cookie', cookie);
     return new Response(upstream.status === 204 ? null : await upstream.arrayBuffer(), { status: upstream.status, headers: responseHeaders });
   } catch {
-    return NextResponse.json({ title: 'The SlamBook API is unavailable. Try again shortly.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ title: 'Slamy is unavailable. Try again shortly.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
   }
 }
 export { proxy as GET, proxy as POST, proxy as PATCH, proxy as DELETE };

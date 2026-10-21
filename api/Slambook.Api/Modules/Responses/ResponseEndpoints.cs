@@ -17,7 +17,7 @@ public static class ResponseEndpoints
             IPublicBooks books, SlambookDbContext db, CancellationToken ct) =>
         {
             if (slug.Length > 32) return Results.NotFound();
-            if (!request.Agree18) return Results.Problem(statusCode: 400, title: "SlamBook is for people aged 18 or older. Confirm your age before answering.");
+            if (!request.Agree18) return Results.Problem(statusCode: 400, title: "Slamy is for people aged 18 or older. Confirm your age before answering.");
             if (!Guid.TryParse(context.Request.Headers["Idempotency-Key"], out var key) || key == Guid.Empty ||
                 request.IdentityMode is not ("anonymous" or "named") || request.Answers is not { Length: >= 1 and <= 12 } ||
                 request.Answers.Any(a => a is null || string.IsNullOrWhiteSpace(a.Value) || a.Value.Length > 1000) ||

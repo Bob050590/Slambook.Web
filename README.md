@@ -1,6 +1,6 @@
-# SlamBook
+# Slamy
 
-A mobile-first friendship book built with Next.js/React/TypeScript, ASP.NET Core .NET 10, EF Core and PostgreSQL.
+Slamy is a mobile-first social application where people create and share personalized SlamBooks. Built with Next.js/React/TypeScript, ASP.NET Core .NET 10, EF Core and PostgreSQL.
 
 ## Run locally
 

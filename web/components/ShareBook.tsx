@@ -11,12 +11,12 @@ export default function ShareBook({ slug, title }: { slug: string; title: string
   async function share() {
     setBusy(true); setNotice('');
     try {
-      if (navigator.share) { await navigator.share({ title, text: 'Be part of my friendship lore. Answer my SlamBook!', url: url() }); setNotice('Share sheet opened.'); }
+      if (navigator.share) { await navigator.share({ title, text: 'Be part of my friendship lore. Answer my SlamBook on Slamy!', url: url() }); setNotice('Share sheet opened.'); }
       else await copy();
     } catch (e) {
       if (e instanceof Error && e.name === 'AbortError') setNotice('Sharing cancelled. Your link is ready whenever you are.');
       else await copy();
     } finally { setBusy(false); }
   }
-  return <section className="share-panel" aria-label="Share your SlamBook"><h3>Drop the link. Start the lore.</h3><div className="actions"><button className="btn" disabled={busy} onClick={share}>Share my book ↗</button><button className="btn secondary" onClick={copy}>Copy share link</button><button className="text-button" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`Answer my SlamBook: ${url()}`)}`, '_blank', 'noopener,noreferrer')}>WhatsApp ↗</button></div><p className="small">For Instagram or Snapchat, copy the link and add it with your app’s link or story tools.</p><p role="status" className="share-notice">{notice}</p></section>;
+  return <section className="share-panel" aria-label="Share your SlamBook"><h3>Drop the link. Start the lore.</h3><div className="actions"><button className="btn" disabled={busy} onClick={share}>Share my book ↗</button><button className="btn secondary" onClick={copy}>Copy share link</button><button className="text-button" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`Answer my SlamBook on Slamy: ${url()}`)}`, '_blank', 'noopener,noreferrer')}>WhatsApp ↗</button></div><p className="small">For Instagram or Snapchat, copy the link and add it with your app’s link or story tools.</p><p role="status" className="share-notice">{notice}</p></section>;
 }
